@@ -2,32 +2,18 @@
 
 Add passkeys to your Capacitor app without rewriting your web login: the plugin can shim `navigator.credentials` and forward calls to the native passkey APIs on iOS and Android.
 
-<a href="https://capgo.app/?ref=plugin_passkey">
-  <img
-    src="https://capgo.app/readme-banner.svg?repo=Cap-go/capacitor-passkey"
-    alt="Capgo - Build Capacitor apps with AI, ship updates instantly"
-  />
-</a>
+<a href="https://capgo.app/?ref=plugin_passkey"><img src="https://capgo.app/readme-banner.svg?repo=Cap-go/capacitor-passkey" alt="Capgo - Build Capacitor apps with AI, ship updates instantly" /></a>
 
 <div align="center">
-  <p>
-    <b>Capgo</b>: push fixes to your Capacitor users in minutes, build signed iOS and Android apps without a Mac, and
-    roll back in one click.
-  </p>
-  <h2>
-    <a href="https://capgo.app/register/?ref=plugin_passkey">➡️ Get started for free</a>
-  </h2>
+  <p><b>Capgo</b>: push fixes to your Capacitor users in minutes, build signed iOS and Android apps without a Mac, and roll back in one click.</p>
+  <h2><a href="https://capgo.app/register/?ref=plugin_passkey">➡️ Get started for free</a></h2>
   <p>14-day unlimited free trial. No credit card required</p>
 </div>
 
-> 🤖 **Building with an AI coding agent?** Install [Capgo skills](https://capgo.app/skills/?ref=plugin_passkey) so Claude Code, Codex, Cursor, Copilot, or Gemini CLI know how to install and use `@capgo/capacitor-passkey` in your Capacitor app: `npx skills add Cap-go/capgo-skills`. Then ask your agent: _"Add @capgo/capacitor-passkey to my Capacitor app and wire it up."_ [Agent setup guides](https://capgo.app/agents/?ref=plugin_passkey) · [Hosted MCP](https://capgo.app/docs/ai/mcp/?ref=plugin_passkey)
+> 🤖 **Building with an AI coding agent?** Install [Capgo skills](https://capgo.app/skills/?ref=plugin_passkey) so Claude Code, Codex, Cursor, Copilot, or Gemini CLI know how to install and use `@capgo/capacitor-passkey` in your Capacitor app: `npx skills add Cap-go/capgo-skills`. Then ask your agent: *"Add @capgo/capacitor-passkey to my Capacitor app and wire it up."* [Agent setup guides](https://capgo.app/agents/?ref=plugin_passkey) · [Hosted MCP](https://capgo.app/docs/ai/mcp/?ref=plugin_passkey)
 
 <p align="center">
-  <img
-    src="https://raw.githubusercontent.com/Cap-go/capacitor-passkey/main/assets/github-social-preview.png"
-    alt="@capgo/capacitor-passkey for Capacitor apps"
-    width="300"
-  />
+  <img src="https://raw.githubusercontent.com/Cap-go/capacitor-passkey/main/assets/github-social-preview.png" alt="@capgo/capacitor-passkey for Capacitor apps" width="300" />
 </p>
 
 ## Built and maintained with AI
@@ -82,11 +68,11 @@ The most complete doc is available here: https://capgo.app/docs/plugins/passkey/
 
 | Plugin version | Capacitor compatibility | Maintained |
 | -------------- | ----------------------- | ---------- |
-| v9.\*.\*       | v9.\*.\*                | ✅         |
-| v8.\*.\*       | v8.\*.\*                | On demand  |
-| v7.\*.\*       | v7.\*.\*                | On demand  |
-| v6.\*.\*       | v6.\*.\*                | ❌         |
-| v5.\*.\*       | v5.\*.\*                | ❌         |
+| v9.\*.\* | v9.\*.\* | ✅ |
+| v8.\*.\* | v8.\*.\* | On demand |
+| v7.\*.\*       | v7.\*.\*                | On demand   |
+| v6.\*.\*       | v6.\*.\*                | ❌          |
+| v5.\*.\*       | v5.\*.\*                | ❌          |
 
 > **Note:** The major version of this plugin follows the major version of Capacitor. Use the version that matches your Capacitor installation.
 
@@ -143,7 +129,9 @@ const config: CapacitorConfig = {
     CapacitorPasskey: {
       origin: 'https://signin.example.com',
       autoShim: true,
-      domains: ['signin.example.com'],
+      domains: [
+        'signin.example.com',
+      ],
     },
   },
 };
@@ -255,7 +243,9 @@ Example:
 ```json
 {
   "webcredentials": {
-    "apps": ["ABCDE12345.app.capgo.passkey.example"]
+    "apps": [
+      "ABCDE12345.app.capgo.passkey.example"
+    ]
   }
 }
 ```
@@ -281,7 +271,10 @@ Example:
 ```json
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls", "delegate_permission/common.get_login_creds"],
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.get_login_creds"
+    ],
     "target": {
       "namespace": "android_app",
       "package_name": "app.capgo.passkey.example",
@@ -328,15 +321,15 @@ The `example-app/` folder demonstrates the auto-shim flow:
 
 <docgen-index>
 
-- [`shimWebAuthn(...)`](#shimwebauthn)
-- [`getConfiguration()`](#getconfiguration)
-- [`autoShimWebAuthn(...)`](#autoshimwebauthn)
-- [`createCredential(...)`](#createcredential)
-- [`getCredential(...)`](#getcredential)
-- [`isSupported()`](#issupported)
-- [`getPluginVersion()`](#getpluginversion)
-- [Interfaces](#interfaces)
-- [Type Aliases](#type-aliases)
+* [`shimWebAuthn(...)`](#shimwebauthn)
+* [`getConfiguration()`](#getconfiguration)
+* [`autoShimWebAuthn(...)`](#autoshimwebauthn)
+* [`createCredential(...)`](#createcredential)
+* [`getCredential(...)`](#getcredential)
+* [`isSupported()`](#issupported)
+* [`getPluginVersion()`](#getpluginversion)
+* [Interfaces](#interfaces)
+* [Type Aliases](#type-aliases)
 
 </docgen-index>
 
@@ -367,7 +360,8 @@ Use this when you want to override the auto-loaded config manually.
 
 **Since:** 1.0.0
 
----
+--------------------
+
 
 ### getConfiguration()
 
@@ -383,7 +377,8 @@ This reads `plugins.CapacitorPasskey` from `capacitor.config.*`.
 
 **Since:** 1.1.0
 
----
+--------------------
+
 
 ### autoShimWebAuthn(...)
 
@@ -405,7 +400,8 @@ app bootstrap.
 
 **Since:** 1.1.0
 
----
+--------------------
+
 
 ### createCredential(...)
 
@@ -426,7 +422,8 @@ This method is useful when your backend already returns the
 
 **Since:** 1.0.0
 
----
+--------------------
+
 
 ### getCredential(...)
 
@@ -447,7 +444,8 @@ This method is useful when your backend already returns the
 
 **Since:** 1.0.0
 
----
+--------------------
+
 
 ### isSupported()
 
@@ -461,7 +459,8 @@ Report whether passkeys are available in the current runtime.
 
 **Since:** 1.0.0
 
----
+--------------------
+
 
 ### getPluginVersion()
 
@@ -475,9 +474,11 @@ Returns the current platform implementation version marker.
 
 **Since:** 1.0.0
 
----
+--------------------
+
 
 ### Interfaces
+
 
 #### ShimWebAuthnOptions
 
@@ -487,6 +488,7 @@ Options used when installing the browser-style shim.
 | ------------ | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **`origin`** | <code>string</code>  | Optional HTTPS origin to encode into iOS 17.4+ clientDataJSON. Use this when your Capacitor app runs from `capacitor://localhost` but your relying party expects `https://signin.example.com`. |
 | **`force`**  | <code>boolean</code> | Force the shim even if the runtime already exposes `navigator.credentials`. Defaults to `false`.                                                                                               |
+
 
 #### PasskeyRuntimeConfiguration
 
@@ -501,6 +503,7 @@ This is the shape returned by `getConfiguration()`.
 | **`domains`**  | <code>string[]</code>                    | Domains associated with the app for passkey usage. These come from `domains` in Capacitor config plus the hostname derived from `origin` when available. |
 | **`platform`** | <code>'ios' \| 'android' \| 'web'</code> | Current runtime platform.                                                                                                                                |
 
+
 #### PasskeyRegistrationCredential
 
 JSON-safe registration credential returned by the plugin.
@@ -513,6 +516,7 @@ JSON-safe registration credential returned by the plugin.
 | **`authenticatorAttachment`** | <code><a href="#passkeyauthenticatorattachment">PasskeyAuthenticatorAttachment</a></code>                           | Optional authenticator attachment reported by the platform. |
 | **`clientExtensionResults`**  | <code><a href="#record">Record</a>&lt;string, unknown&gt;</code>                                                    | Client extension results returned by the platform.          |
 | **`response`**                | <code><a href="#passkeyauthenticatorattestationresponsejson">PasskeyAuthenticatorAttestationResponseJSON</a></code> | Registration response payload.                              |
+
 
 #### PasskeyAuthenticatorAttestationResponseJSON
 
@@ -529,6 +533,7 @@ All binary fields are base64url encoded.
 | **`transports`**         | <code>string[]</code> | Optional transport list when provided by the platform.               |
 | **`authenticatorData`**  | <code>string</code>   | Optional base64url-encoded authenticator data.                       |
 
+
 #### CreateCredentialOptions
 
 Direct registration request for the plugin transport.
@@ -537,6 +542,7 @@ Direct registration request for the plugin transport.
 | --------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | **`publicKey`** | <code><a href="#passkeypublickeycredentialcreationoptionsjson">PasskeyPublicKeyCredentialCreationOptionsJSON</a></code> | JSON-safe registration request.                                          |
 | **`origin`**    | <code>string</code>                                                                                                     | Optional HTTPS origin to use for iOS 17.4+ browser-style clientDataJSON. |
+
 
 #### PasskeyPublicKeyCredentialCreationOptionsJSON
 
@@ -557,6 +563,7 @@ All binary fields must be base64url encoded.
 | **`hints`**                  | <code>string[]</code>                                                                   | Optional hints copied from the JSON form used by modern WebAuthn toolkits. |
 | **`extensions`**             | <code><a href="#record">Record</a>&lt;string, unknown&gt;</code>                        | Optional extensions copied as-is into the request JSON.                    |
 
+
 #### PasskeyRelyingParty
 
 JSON-safe relying party information.
@@ -565,6 +572,7 @@ JSON-safe relying party information.
 | ---------- | ------------------- | --------------------------------------------------------------------------------------------------- |
 | **`id`**   | <code>string</code> | Relying party identifier. If omitted, the shim derives it from the configured origin when possible. |
 | **`name`** | <code>string</code> | Human-readable relying party name.                                                                  |
+
 
 #### PasskeyUserEntity
 
@@ -578,6 +586,7 @@ Binary identifiers must be base64url encoded.
 | **`name`**        | <code>string</code> | User name shown by the authenticator.             |
 | **`displayName`** | <code>string</code> | Optional display name shown by the authenticator. |
 
+
 #### PasskeyCredentialParameter
 
 JSON-safe credential parameter entry.
@@ -586,6 +595,7 @@ JSON-safe credential parameter entry.
 | ---------- | ----------------------------------------------------------------------- | ------------------------------------------------ |
 | **`type`** | <code><a href="#passkeycredentialtype">PasskeyCredentialType</a></code> | Credential type. Only `public-key` is supported. |
 | **`alg`**  | <code>number</code>                                                     | COSE algorithm identifier.                       |
+
 
 #### PasskeyCredentialDescriptor
 
@@ -599,6 +609,7 @@ Binary identifiers must be base64url encoded.
 | **`type`**       | <code><a href="#passkeycredentialtype">PasskeyCredentialType</a></code> | Credential type. Only `public-key` is supported. |
 | **`transports`** | <code>string[]</code>                                                   | Optional transport hints copied from WebAuthn.   |
 
+
 #### PasskeyAuthenticatorSelection
 
 JSON-safe authenticator selection options.
@@ -609,6 +620,7 @@ JSON-safe authenticator selection options.
 | **`residentKey`**             | <code><a href="#passkeyresidentkey">PasskeyResidentKey</a></code>                         | Optional resident key preference.       |
 | **`requireResidentKey`**      | <code>boolean</code>                                                                      | Legacy resident key requirement flag.   |
 | **`userVerification`**        | <code><a href="#passkeyuserverification">PasskeyUserVerification</a></code>               | Optional user verification preference.  |
+
 
 #### PasskeyAuthenticationCredential
 
@@ -623,6 +635,7 @@ JSON-safe authentication credential returned by the plugin.
 | **`clientExtensionResults`**  | <code><a href="#record">Record</a>&lt;string, unknown&gt;</code>                                                | Client extension results returned by the platform.          |
 | **`response`**                | <code><a href="#passkeyauthenticatorassertionresponsejson">PasskeyAuthenticatorAssertionResponseJSON</a></code> | Assertion response payload.                                 |
 
+
 #### PasskeyAuthenticatorAssertionResponseJSON
 
 JSON-safe assertion response payload.
@@ -636,16 +649,18 @@ All binary fields are base64url encoded.
 | **`signature`**         | <code>string</code>         | Base64url-encoded signature.            |
 | **`userHandle`**        | <code>string \| null</code> | Optional base64url-encoded user handle. |
 
+
 #### GetCredentialOptions
 
 Direct authentication request for the plugin transport.
 
-| Prop                                        | Type                                                                                                                  | Description                                                                                                                                                         |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`publicKey`**                             | <code><a href="#passkeypublickeycredentialrequestoptionsjson">PasskeyPublicKeyCredentialRequestOptionsJSON</a></code> | JSON-safe authentication request.                                                                                                                                   |
-| **`mediation`**                             | <code>string</code>                                                                                                   | Optional mediation hint. `conditional` currently falls back to an explicit prompt.                                                                                  |
-| **`origin`**                                | <code>string</code>                                                                                                   | Optional HTTPS origin to use for iOS 17.4+ browser-style clientDataJSON.                                                                                            |
+| Prop                                        | Type                                                                                                                  | Description                                                                                                                                                                    |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **`publicKey`**                             | <code><a href="#passkeypublickeycredentialrequestoptionsjson">PasskeyPublicKeyCredentialRequestOptionsJSON</a></code> | JSON-safe authentication request.                                                                                                                                              |
+| **`mediation`**                             | <code>string</code>                                                                                                   | Optional mediation hint. `conditional` currently falls back to an explicit prompt.                                                                                             |
+| **`origin`**                                | <code>string</code>                                                                                                   | Optional HTTPS origin to use for iOS 17.4+ browser-style clientDataJSON.                                                                                                       |
 | **`preferImmediatelyAvailableCredentials`** | <code>boolean</code>                                                                                                  | Prefer passkeys stored on the local device, skipping the hybrid/nearby-device picker. Fails with `NotAllowedError` when no local credential exists. Ignored on web. |
+
 
 #### PasskeyPublicKeyCredentialRequestOptionsJSON
 
@@ -663,6 +678,7 @@ All binary fields must be base64url encoded.
 | **`hints`**            | <code>string[]</code>                                                       | Optional hints copied from the JSON form used by modern WebAuthn toolkits.                                   |
 | **`extensions`**       | <code><a href="#record">Record</a>&lt;string, unknown&gt;</code>            | Optional extensions copied as-is into the request JSON.                                                      |
 
+
 #### PasskeySupportResult
 
 Passkey support status for the current runtime.
@@ -673,6 +689,7 @@ Passkey support status for the current runtime.
 | **`conditionalMediation`** | <code>boolean</code>                     | Whether conditional mediation is available.            |
 | **`platform`**             | <code>'ios' \| 'android' \| 'web'</code> | Current platform identifier.                           |
 
+
 #### PluginVersionResult
 
 Plugin version payload.
@@ -681,7 +698,9 @@ Plugin version payload.
 | ------------- | ------------------- | ------------------------------------------------------------------- |
 | **`version`** | <code>string</code> | Version identifier reported by the current platform implementation. |
 
+
 ### Type Aliases
+
 
 #### PasskeyCredentialType
 
@@ -689,19 +708,20 @@ Supported WebAuthn credential type.
 
 <code>'public-key'</code>
 
+
 #### PasskeyAuthenticatorAttachment
 
 Supported authenticator attachment values.
 
 <code>'platform' | 'cross-platform'</code>
 
+
 #### Record
 
 Construct a type with a set of properties K of type T
 
-<code>{
- [P in K]: T;
- }</code>
+<code>{ [P in K]: T; }</code>
+
 
 #### PasskeyResidentKey
 
@@ -709,11 +729,13 @@ Supported resident key preferences.
 
 <code>'discouraged' | 'preferred' | 'required'</code>
 
+
 #### PasskeyUserVerification
 
 Supported user verification preferences.
 
 <code>'discouraged' | 'preferred' | 'required'</code>
+
 
 #### PasskeyAttestation
 
