@@ -12,7 +12,7 @@ const config: CapacitorConfig = {
       autoShim: true,
     },
     SplashScreen: {
-      launchAutoHide: false,
+      launchAutoHide: true,
     },
     CapacitorUpdater: {
       appId: 'app.capgo.passkey.example',

@@ -347,7 +347,7 @@ export interface GetCredentialOptions {
 
   /**
    * Prefer passkeys stored on the local device, skipping the hybrid/nearby-device picker.
-   * Fails with `NotAllowedError` when no local credential exists. Ignored on web and iOS 15.
+   * Fails with `NotAllowedError` when no local credential exists. Ignored on web.
    */
   preferImmediatelyAvailableCredentials?: boolean;
 }
