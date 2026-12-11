@@ -317,8 +317,6 @@ The `example-app/` folder demonstrates the auto-shim flow:
 - `example-app/src/main.js` calls `CapacitorPasskey.autoShimWebAuthn()` during bootstrap.
 - The actual registration and authentication still go through `navigator.credentials.create/get`.
 
-## API
-
 <!-- capgo-related-plugins:start -->
 ## Related Capgo Plugins
 
@@ -328,6 +326,8 @@ The `example-app/` folder demonstrates the auto-shim flow:
 - [`@capgo/capacitor-oauth`](https://github.com/Cap-go/capacitor-oauth) ([docs](https://capgo.app/docs/plugins/oauth/)) — Combine OIDC/OAuth 2.0 (`capacitor-oauth`) with passwordless WebAuthn Passkeys (`capacitor-passkey`).
 
 <!-- capgo-related-plugins:end -->
+
+## API
 
 <docgen-index>
 
