@@ -319,6 +319,16 @@ The `example-app/` folder demonstrates the auto-shim flow:
 
 ## API
 
+<!-- capgo-related-plugins:start -->
+## Related Capgo Plugins
+
+### Related & complementary Capgo plugins
+
+- [`@capgo/capacitor-social-login`](https://github.com/Cap-go/capacitor-social-login) ([docs](https://capgo.app/docs/plugins/social-login/)) — Passwordless WebAuthn / Passkey registration and authentication with WebAuthn shim. Complements `capacitor-social-login` and `capacitor-oauth` for passwordless sign-in.
+- [`@capgo/capacitor-oauth`](https://github.com/Cap-go/capacitor-oauth) ([docs](https://capgo.app/docs/plugins/oauth/)) — Combine OIDC/OAuth 2.0 (`capacitor-oauth`) with passwordless WebAuthn Passkeys (`capacitor-passkey`).
+
+<!-- capgo-related-plugins:end -->
+
 <docgen-index>
 
 * [`shimWebAuthn(...)`](#shimwebauthn)
