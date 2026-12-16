@@ -11,7 +11,7 @@ import org.junit.Test;
 
 public class PasskeyDomainPolicyTest {
 
-    private static final List<String> DOMAINS = Arrays.asList("signin.example.com", "shop.example.co.uk");
+    private static final List<String> DOMAINS = Arrays.asList("signin.example.com", "example.com", "shop.example.co.uk");
 
     private static String failureCode(List<String> domains, String rpId, String origin) {
         try {
@@ -34,13 +34,13 @@ public class PasskeyDomainPolicyTest {
     }
 
     @Test
-    public void acceptsRegistrableSuffixOfConfiguredDomain() throws Exception {
-        PasskeyDomainPolicy.Resolved resolved = PasskeyDomainPolicy.resolve(DOMAINS, "example.com", null);
+    public void acceptsConfiguredParentRpIdWithConfiguredSubdomainOrigin() throws Exception {
+        PasskeyDomainPolicy.Resolved resolved = PasskeyDomainPolicy.resolve(DOMAINS, "example.com", "https://signin.example.com");
         assertEquals("example.com", resolved.rpId);
         assertEquals("https://signin.example.com", resolved.origin);
 
-        resolved = PasskeyDomainPolicy.resolve(DOMAINS, "example.com", "https://signin.example.com");
-        assertEquals("https://signin.example.com", resolved.origin);
+        resolved = PasskeyDomainPolicy.resolve(DOMAINS, "example.com", null);
+        assertEquals("https://example.com", resolved.origin);
     }
 
     @Test
@@ -61,6 +61,7 @@ public class PasskeyDomainPolicyTest {
 
     @Test
     public void rejectsRpIdOutsideConfiguredDomains() {
+        assertEquals("SecurityError", failureCode(Collections.singletonList("signin.example.com"), "example.com", null));
         assertRejected("evil.com", null);
         assertRejected("notexample.com", null);
         assertRejected("other.example.com", null);
@@ -72,12 +73,18 @@ public class PasskeyDomainPolicyTest {
         assertRejected("com", null);
         assertRejected("co.uk", null);
         assertEquals("SecurityError", failureCode(Collections.singletonList("app.github.io"), "github.io", null));
+        assertEquals("SecurityError", failureCode(Collections.singletonList("login.example.co.th"), "co.th", null));
+        assertEquals(
+            "SecurityError",
+            failureCode(Collections.singletonList("login.example.co.ke"), "co.ke", "https://login.example.co.ke")
+        );
+        assertNull(failureCode(Collections.singletonList("example.co.ke"), "example.co.ke", null));
     }
 
     @Test
     public void rejectsOriginsOutsideConfiguredDomains() {
         assertRejected("example.com", "https://evil.com");
-        assertRejected("example.com", "https://example.com");
+        assertRejected("example.com", "https://other.example.com");
         assertRejected("example.com", "http://signin.example.com");
         assertRejected("example.com", "capacitor://localhost");
         assertRejected("example.com", "https://signin.example.com.evil.com");
@@ -91,6 +98,7 @@ public class PasskeyDomainPolicyTest {
     public void rejectsRpIdThatIsNotSuffixOfOriginHost() {
         assertRejected("shop.example.co.uk", "https://signin.example.com");
         assertRejected("co.uk", "https://shop.example.co.uk");
+        assertRejected("signin.example.com", "https://example.com");
     }
 
     @Test

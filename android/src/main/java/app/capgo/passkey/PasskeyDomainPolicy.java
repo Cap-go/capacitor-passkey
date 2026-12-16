@@ -3,19 +3,16 @@ package app.capgo.passkey;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
  * Domain rules for passkey requests.
  *
  * <ul>
- *   <li>The request origin must be https://&lt;configured domain&gt;.</li>
- *   <li>The relying party id must be that domain or a registrable suffix of it.</li>
+ *   <li>The relying party id must be one of the configured domains.</li>
+ *   <li>The request origin must be https://&lt;configured domain&gt; whose host is the relying party id or a subdomain of it.</li>
  * </ul>
  */
 public final class PasskeyDomainPolicy {
@@ -25,76 +22,6 @@ public final class PasskeyDomainPolicy {
 
     private static final Pattern LABEL = Pattern.compile("^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$");
     private static final Pattern NUMERIC = Pattern.compile("^[0-9.]+$");
-
-    private static final Set<String> PUBLIC_SUFFIXES = new HashSet<>(
-        Arrays.asList(
-            "co.uk",
-            "org.uk",
-            "ac.uk",
-            "gov.uk",
-            "me.uk",
-            "ltd.uk",
-            "plc.uk",
-            "net.uk",
-            "sch.uk",
-            "com.au",
-            "net.au",
-            "org.au",
-            "edu.au",
-            "gov.au",
-            "co.nz",
-            "org.nz",
-            "net.nz",
-            "co.jp",
-            "ne.jp",
-            "or.jp",
-            "ac.jp",
-            "go.jp",
-            "com.br",
-            "net.br",
-            "org.br",
-            "gov.br",
-            "com.cn",
-            "net.cn",
-            "org.cn",
-            "gov.cn",
-            "co.in",
-            "net.in",
-            "org.in",
-            "co.za",
-            "com.mx",
-            "com.ar",
-            "com.tr",
-            "com.sg",
-            "com.hk",
-            "com.tw",
-            "co.kr",
-            "or.kr",
-            "co.id",
-            "com.my",
-            "com.ph",
-            "com.vn",
-            "com.ua",
-            "co.il",
-            "github.io",
-            "gitlab.io",
-            "herokuapp.com",
-            "vercel.app",
-            "netlify.app",
-            "pages.dev",
-            "workers.dev",
-            "web.app",
-            "firebaseapp.com",
-            "appspot.com",
-            "cloudfront.net",
-            "azurewebsites.net",
-            "blogspot.com",
-            "s3.amazonaws.com",
-            "ngrok.io",
-            "ngrok-free.app",
-            "myshopify.com"
-        )
-    );
 
     private PasskeyDomainPolicy() {}
 
@@ -153,6 +80,10 @@ public final class PasskeyDomainPolicy {
             return false;
         }
 
+        if (!value.contains(".") && !value.equals("localhost")) {
+            return false;
+        }
+
         for (String label : value.split("\\.", -1)) {
             if (!LABEL.matcher(label).matches()) {
                 return false;
@@ -162,16 +93,8 @@ public final class PasskeyDomainPolicy {
         return true;
     }
 
-    private static boolean isPublicSuffix(String value) {
-        return PUBLIC_SUFFIXES.contains(value) || (!value.contains(".") && !value.equals("localhost"));
-    }
-
-    private static boolean isAllowedRpIdForHost(String rpId, String host) {
-        if (rpId.equals(host)) {
-            return !PUBLIC_SUFFIXES.contains(rpId) && (rpId.contains(".") || rpId.equals("localhost"));
-        }
-
-        return host.endsWith("." + rpId) && !isPublicSuffix(rpId);
+    private static boolean isRpIdForHost(String rpId, String host) {
+        return rpId.equals(host) || host.endsWith("." + rpId);
     }
 
     private static String originHost(String origin) {
@@ -237,30 +160,17 @@ public final class PasskeyDomainPolicy {
             throw new PolicyException(DATA_ERROR, "A relying party id or HTTPS origin is required.");
         }
 
+        if (!hosts.contains(effectiveRpId)) {
+            throw new PolicyException(SECURITY_ERROR, "The relying party id must be one of the configured passkey domains.");
+        }
+
         if (originHost != null) {
-            if (!isAllowedRpIdForHost(effectiveRpId, originHost)) {
+            if (!isRpIdForHost(effectiveRpId, originHost)) {
                 throw new PolicyException(SECURITY_ERROR, "The relying party id does not match the request origin.");
             }
             return new Resolved(effectiveRpId, "https://" + originHost);
         }
 
-        String match = null;
-        for (String host : hosts) {
-            if (isAllowedRpIdForHost(effectiveRpId, host)) {
-                if (host.equals(effectiveRpId)) {
-                    match = host;
-                    break;
-                }
-                if (match == null) {
-                    match = host;
-                }
-            }
-        }
-
-        if (match == null) {
-            throw new PolicyException(SECURITY_ERROR, "The relying party id is not within the configured passkey domains.");
-        }
-
-        return new Resolved(effectiveRpId, "https://" + match);
+        return new Resolved(effectiveRpId, "https://" + effectiveRpId);
     }
 }

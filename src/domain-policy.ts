@@ -1,15 +1,22 @@
 /**
- * Domain policy shared by the JS layer. The native layers implement the same rules.
+ * Domain policy used by the JS layer before a request reaches the platform.
  *
- * - The origin of a request must be `https://<configured domain>`.
- * - The relying party id must be that domain or a registrable suffix of it.
+ * Native mode (iOS and Android, mirrored by the native policies):
+ * - The relying party id must be one of the configured domains.
+ * - The origin must be `https://<configured domain>` whose host is the relying party id or a subdomain of it.
+ *
+ * Browser mode (web platform): the browser stays the authority on WebAuthn origin rules. The JS layer only
+ * checks that the origin is the page's HTTPS origin and that the relying party id is that host or a parent
+ * domain of it. The browser then applies the full public suffix rules.
  */
 
 export const PASSKEY_SECURITY_ERROR = 'SecurityError';
 
+export type PasskeyDomainMode = 'native' | 'browser';
+
 /**
- * Common multi-label public suffixes. A relying party id can never be one of these
- * (unless it is the full configured host, which is checked separately).
+ * Common multi-label public suffixes, used as an early check in browser mode only.
+ * The browser applies the complete list afterwards.
  */
 const PUBLIC_SUFFIXES = new Set<string>([
   'co.uk',
@@ -94,6 +101,10 @@ export interface ResolvedPasskeyDomain {
   origin: string;
 }
 
+function isPresent(value: string | undefined): value is string {
+  return typeof value === 'string' && value.trim() !== '';
+}
+
 export function normalizeDomainValue(value: string | undefined | null): string | undefined {
   if (typeof value !== 'string') {
     return undefined;
@@ -121,19 +132,23 @@ function isValidHostname(value: string): boolean {
     return false;
   }
 
+  if (!value.includes('.') && value !== 'localhost') {
+    return false;
+  }
+
   return value.split('.').every((label) => /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/u.test(label));
 }
 
-function isPublicSuffix(value: string): boolean {
-  return PUBLIC_SUFFIXES.has(value) || (!value.includes('.') && value !== 'localhost');
-}
-
-function isAllowedRpIdForHost(rpId: string, host: string): boolean {
+function isRpIdForHost(rpId: string, host: string, mode: PasskeyDomainMode): boolean {
   if (rpId === host) {
-    return !PUBLIC_SUFFIXES.has(rpId) && (rpId.includes('.') || rpId === 'localhost');
+    return mode === 'native' || !PUBLIC_SUFFIXES.has(rpId);
   }
 
-  return host.endsWith(`.${rpId}`) && !isPublicSuffix(rpId);
+  if (!host.endsWith(`.${rpId}`)) {
+    return false;
+  }
+
+  return mode === 'native' || (rpId.includes('.') && !PUBLIC_SUFFIXES.has(rpId));
 }
 
 function configuredHosts(domains: readonly string[] | undefined): string[] {
@@ -147,7 +162,7 @@ function configuredHosts(domains: readonly string[] | undefined): string[] {
   return hosts;
 }
 
-function originHostOf(origin: string): string | undefined {
+function originHostOf(origin: string, mode: PasskeyDomainMode): string | undefined {
   let url: URL;
   try {
     url = new URL(origin);
@@ -161,7 +176,7 @@ function originHostOf(origin: string): string | undefined {
     url.search !== '' ||
     url.hash !== '' ||
     (url.pathname !== '' && url.pathname !== '/') ||
-    (url.port !== '' && url.port !== '443');
+    (mode === 'native' && url.port !== '' && url.port !== '443');
 
   if (url.protocol !== 'https:' || hasExtraParts) {
     return undefined;
@@ -178,6 +193,7 @@ export function resolvePasskeyDomain(
   domains: readonly string[] | undefined,
   rpId: string | undefined,
   origin: string | undefined,
+  mode: PasskeyDomainMode = 'native',
 ): ResolvedPasskeyDomain {
   const hosts = configuredHosts(domains);
   if (hosts.length === 0) {
@@ -185,18 +201,20 @@ export function resolvePasskeyDomain(
   }
 
   let originHost: string | undefined;
-  if (typeof origin === 'string' && origin.trim() !== '') {
-    originHost = originHostOf(origin.trim());
+  let resolvedOrigin: string | undefined;
+  if (isPresent(origin)) {
+    originHost = originHostOf(origin.trim(), mode);
     if (!originHost || !hosts.includes(originHost)) {
       throw new PasskeyDomainError(
         PASSKEY_SECURITY_ERROR,
         'The request origin must be an HTTPS origin of a configured passkey domain.',
       );
     }
+    resolvedOrigin = mode === 'browser' ? new URL(origin.trim()).origin : `https://${originHost}`;
   }
 
-  const requestedRpId = typeof rpId === 'string' && rpId.trim() !== '' ? normalizeDomainValue(rpId) : undefined;
-  if (typeof rpId === 'string' && rpId.trim() !== '' && (!requestedRpId || !isValidHostname(requestedRpId))) {
+  const requestedRpId = isPresent(rpId) ? normalizeDomainValue(rpId) : undefined;
+  if (isPresent(rpId) && (!requestedRpId || !isValidHostname(requestedRpId))) {
     throw new PasskeyDomainError(PASSKEY_SECURITY_ERROR, 'The relying party id is not a valid domain.');
   }
 
@@ -205,14 +223,21 @@ export function resolvePasskeyDomain(
     throw new PasskeyDomainError('DataError', 'A relying party id or HTTPS origin is required.');
   }
 
-  if (originHost) {
-    if (!isAllowedRpIdForHost(effectiveRpId, originHost)) {
-      throw new PasskeyDomainError(PASSKEY_SECURITY_ERROR, 'The relying party id does not match the request origin.');
-    }
-    return { origin: `https://${originHost}`, rpId: effectiveRpId };
+  if (mode === 'native' && !hosts.includes(effectiveRpId)) {
+    throw new PasskeyDomainError(
+      PASSKEY_SECURITY_ERROR,
+      'The relying party id must be one of the configured passkey domains.',
+    );
   }
 
-  const candidates = hosts.filter((host) => isAllowedRpIdForHost(effectiveRpId, host));
+  if (originHost && resolvedOrigin) {
+    if (!isRpIdForHost(effectiveRpId, originHost, mode)) {
+      throw new PasskeyDomainError(PASSKEY_SECURITY_ERROR, 'The relying party id does not match the request origin.');
+    }
+    return { origin: resolvedOrigin, rpId: effectiveRpId };
+  }
+
+  const candidates = hosts.filter((host) => isRpIdForHost(effectiveRpId, host, mode));
   const host = candidates.includes(effectiveRpId) ? effectiveRpId : candidates[0];
   if (!host) {
     throw new PasskeyDomainError(
@@ -222,4 +247,31 @@ export function resolvePasskeyDomain(
   }
 
   return { origin: `https://${host}`, rpId: effectiveRpId };
+}
+
+/**
+ * Domain mode for a runtime platform.
+ */
+export function domainModeForPlatform(platform: string | undefined): PasskeyDomainMode {
+  return platform === 'web' ? 'browser' : 'native';
+}
+
+/**
+ * Origin to validate for a request.
+ *
+ * On the web platform, when both the relying party id and the origin are omitted, the page origin is used,
+ * matching the browser default. It still goes through resolvePasskeyDomain, so it must be an HTTPS origin
+ * of a configured domain. Native platforms never use the webview location.
+ */
+export function fallbackRequestOrigin(
+  platform: string | undefined,
+  rpId: string | undefined,
+  origin: string | undefined,
+  locationOrigin: string | undefined,
+): string | undefined {
+  if (isPresent(origin) || isPresent(rpId) || platform !== 'web') {
+    return origin;
+  }
+
+  return isPresent(locationOrigin) ? locationOrigin : origin;
 }

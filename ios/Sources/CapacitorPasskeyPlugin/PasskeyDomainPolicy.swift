@@ -2,8 +2,10 @@ import Foundation
 
 /// Domain rules for passkey requests.
 ///
-/// - The request origin must be `https://<configured domain>`.
-/// - The relying party id must be that domain or a registrable suffix of it.
+/// - The relying party id must be one of the configured domains.
+/// - The request origin must be `https://<configured domain>` whose host is the relying party id or a subdomain of it.
+///
+/// Domains are compared in their ASCII form. Internationalized domains must be configured and passed in punycode.
 enum PasskeyDomainPolicy {
     struct Resolved: Equatable {
         let rpId: String
@@ -12,74 +14,6 @@ enum PasskeyDomainPolicy {
 
     static let securityErrorName = "SecurityError"
 
-    /// Common multi-label public suffixes. A relying party id can never be one of these.
-    static let publicSuffixes: Set<String> = [
-        "co.uk",
-        "org.uk",
-        "ac.uk",
-        "gov.uk",
-        "me.uk",
-        "ltd.uk",
-        "plc.uk",
-        "net.uk",
-        "sch.uk",
-        "com.au",
-        "net.au",
-        "org.au",
-        "edu.au",
-        "gov.au",
-        "co.nz",
-        "org.nz",
-        "net.nz",
-        "co.jp",
-        "ne.jp",
-        "or.jp",
-        "ac.jp",
-        "go.jp",
-        "com.br",
-        "net.br",
-        "org.br",
-        "gov.br",
-        "com.cn",
-        "net.cn",
-        "org.cn",
-        "gov.cn",
-        "co.in",
-        "net.in",
-        "org.in",
-        "co.za",
-        "com.mx",
-        "com.ar",
-        "com.tr",
-        "com.sg",
-        "com.hk",
-        "com.tw",
-        "co.kr",
-        "or.kr",
-        "co.id",
-        "com.my",
-        "com.ph",
-        "com.vn",
-        "com.ua",
-        "co.il",
-        "github.io",
-        "gitlab.io",
-        "herokuapp.com",
-        "vercel.app",
-        "netlify.app",
-        "pages.dev",
-        "workers.dev",
-        "web.app",
-        "firebaseapp.com",
-        "appspot.com",
-        "cloudfront.net",
-        "azurewebsites.net",
-        "blogspot.com",
-        "s3.amazonaws.com",
-        "ngrok.io",
-        "ngrok-free.app",
-        "myshopify.com"
-    ]
 
     static func normalizeDomain(_ value: String?) -> String? {
         guard var normalized = value?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(), !normalized.isEmpty else {
@@ -87,7 +21,7 @@ enum PasskeyDomainPolicy {
         }
 
         if normalized.contains("://") {
-            guard let host = URLComponents(string: normalized)?.host, !host.isEmpty else {
+            guard let host = asciiHost(URLComponents(string: normalized)), !host.isEmpty else {
                 return nil
             }
             normalized = host.lowercased()
@@ -135,22 +69,21 @@ enum PasskeyDomainPolicy {
             throw PasskeyPluginError(name: "DataError", message: "A relying party id or HTTPS origin is required.")
         }
 
+        guard hosts.contains(effectiveRpId) else {
+            throw PasskeyPluginError(
+                name: securityErrorName,
+                message: "The relying party id must be one of the configured passkey domains."
+            )
+        }
+
         if let originHost {
-            guard isAllowedRpId(effectiveRpId, forHost: originHost) else {
+            guard isRpId(effectiveRpId, forHost: originHost) else {
                 throw PasskeyPluginError(name: securityErrorName, message: "The relying party id does not match the request origin.")
             }
             return Resolved(rpId: effectiveRpId, origin: "https://\(originHost)")
         }
 
-        let candidates = hosts.filter { isAllowedRpId(effectiveRpId, forHost: $0) }
-        guard let host = candidates.contains(effectiveRpId) ? effectiveRpId : candidates.first else {
-            throw PasskeyPluginError(
-                name: securityErrorName,
-                message: "The relying party id is not within the configured passkey domains."
-            )
-        }
-
-        return Resolved(rpId: effectiveRpId, origin: "https://\(host)")
+        return Resolved(rpId: effectiveRpId, origin: "https://\(effectiveRpId)")
     }
 
     private static func httpsOriginHost(_ origin: String) -> String? {
@@ -162,7 +95,7 @@ enum PasskeyDomainPolicy {
               components.fragment == nil,
               components.path.isEmpty || components.path == "/",
               components.port == nil || components.port == 443,
-              let host = components.host else {
+              let host = asciiHost(components) else {
             return nil
         }
 
@@ -174,6 +107,10 @@ enum PasskeyDomainPolicy {
             return false
         }
 
+        if !value.contains(".") && value != "localhost" {
+            return false
+        }
+
         return value.split(separator: ".", omittingEmptySubsequences: false).allSatisfy { label in
             guard (1...63).contains(label.count), label.first != "-", label.last != "-" else {
                 return false
@@ -182,15 +119,12 @@ enum PasskeyDomainPolicy {
         }
     }
 
-    private static func isPublicSuffix(_ value: String) -> Bool {
-        publicSuffixes.contains(value) || (!value.contains(".") && value != "localhost")
+    /// Host in ASCII form. `host` can return a decoded Unicode name for punycode hosts, `encodedHost` keeps punycode.
+    private static func asciiHost(_ components: URLComponents?) -> String? {
+        components?.encodedHost ?? components?.host
     }
 
-    private static func isAllowedRpId(_ rpId: String, forHost host: String) -> Bool {
-        if rpId == host {
-            return !publicSuffixes.contains(rpId) && (rpId.contains(".") || rpId == "localhost")
-        }
-
-        return host.hasSuffix(".\(rpId)") && !isPublicSuffix(rpId)
+    private static func isRpId(_ rpId: String, forHost host: String) -> Bool {
+        rpId == host || host.hasSuffix(".\(rpId)")
     }
 }

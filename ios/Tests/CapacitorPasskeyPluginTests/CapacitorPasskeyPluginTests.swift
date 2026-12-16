@@ -70,7 +70,7 @@ class CapacitorPasskeyPluginTests: XCTestCase {
 
     // MARK: - Configured domain enforcement
 
-    private let configuredDomains = ["signin.example.com", "shop.example.co.uk"]
+    private let configuredDomains = ["signin.example.com", "example.com", "shop.example.co.uk"]
 
     private func assertRejected(
         rpId: String?,
@@ -95,9 +95,9 @@ class CapacitorPasskeyPluginTests: XCTestCase {
         XCTAssertEqual(resolved, PasskeyDomainPolicy.Resolved(rpId: "signin.example.com", origin: "https://signin.example.com"))
     }
 
-    func testPolicyAcceptsRegistrableSuffixOfConfiguredDomain() throws {
+    func testPolicyAcceptsConfiguredParentRpIdWithConfiguredSubdomainOrigin() throws {
         let derived = try PasskeyDomainPolicy.resolve(domains: configuredDomains, rpId: "example.com", origin: nil)
-        XCTAssertEqual(derived, PasskeyDomainPolicy.Resolved(rpId: "example.com", origin: "https://signin.example.com"))
+        XCTAssertEqual(derived, PasskeyDomainPolicy.Resolved(rpId: "example.com", origin: "https://example.com"))
 
         let explicit = try PasskeyDomainPolicy.resolve(
             domains: configuredDomains,
@@ -118,6 +118,7 @@ class CapacitorPasskeyPluginTests: XCTestCase {
     }
 
     func testPolicyRejectsRpIdOutsideConfiguredDomains() {
+        assertRejected(rpId: "example.com", domains: ["signin.example.com"])
         assertRejected(rpId: "evil.com")
         assertRejected(rpId: "notexample.com")
         assertRejected(rpId: "other.example.com")
@@ -128,12 +129,15 @@ class CapacitorPasskeyPluginTests: XCTestCase {
         assertRejected(rpId: "com")
         assertRejected(rpId: "co.uk")
         assertRejected(rpId: "github.io", domains: ["app.github.io"])
+        assertRejected(rpId: "co.th", domains: ["login.example.co.th"])
+        assertRejected(rpId: "co.ke", origin: "https://login.example.co.ke", domains: ["login.example.co.ke"])
+        XCTAssertNoThrow(try PasskeyDomainPolicy.resolve(domains: ["example.co.ke"], rpId: "example.co.ke", origin: nil))
     }
 
     func testPolicyRejectsOriginsOutsideConfiguredDomains() {
         let origins = [
             "https://evil.com",
-            "https://example.com",
+            "https://other.example.com",
             "http://signin.example.com",
             "capacitor://localhost",
             "https://signin.example.com.evil.com",
@@ -151,6 +155,7 @@ class CapacitorPasskeyPluginTests: XCTestCase {
     func testPolicyRejectsRpIdThatIsNotSuffixOfOriginHost() {
         assertRejected(rpId: "shop.example.co.uk", origin: "https://signin.example.com")
         assertRejected(rpId: "co.uk", origin: "https://shop.example.co.uk")
+        assertRejected(rpId: "signin.example.com", origin: "https://example.com")
     }
 
     func testPolicyRejectsMalformedRpIds() {
@@ -165,6 +170,14 @@ class CapacitorPasskeyPluginTests: XCTestCase {
 
     func testPolicyRequiresRpIdOrOrigin() {
         assertRejected(rpId: nil, expectedName: "DataError")
+    }
+
+    func testPolicyMatchesPunycodeOriginToConfiguredDomain() throws {
+        let domains = ["xn--bcher-kva.example"]
+        let resolved = try PasskeyDomainPolicy.resolve(domains: domains, rpId: nil, origin: "https://xn--bcher-kva.example")
+        XCTAssertEqual(resolved, PasskeyDomainPolicy.Resolved(rpId: "xn--bcher-kva.example", origin: "https://xn--bcher-kva.example"))
+        let viaURL = try PasskeyDomainPolicy.resolve(domains: ["https://xn--bcher-kva.example"], rpId: "XN--BCHER-KVA.example", origin: nil)
+        XCTAssertEqual(viaURL.rpId, "xn--bcher-kva.example")
     }
 
     func testPolicyAllowsLocalhostOnlyWhenConfigured() throws {
