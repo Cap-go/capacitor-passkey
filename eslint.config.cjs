@@ -7,6 +7,7 @@ module.exports = [
       'dist/**',
       'example-app/**',
       'node_modules/**',
+      'test/**',
       'eslint.config.cjs',
     ],
   },

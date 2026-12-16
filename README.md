@@ -145,6 +145,13 @@ Config keys:
 - `domains`: optional extra relying-party hostnames to wire natively during `cap sync/update`.
 - `autoShim`: defaults to `true`. This only controls the native `cap sync/update` auto-configuration hook.
 
+Domain rules for every `createCredential` and `getCredential` call (shim or direct API):
+
+- At least one domain must be configured through `origin` or `domains`. Without one, requests are rejected.
+- The relying party id (`rp.id` or `rpId`) must be a configured domain, or a registrable suffix of one (for example `example.com` for `signin.example.com`). Public suffixes such as `com` or `co.uk` are never accepted.
+- A per-call `origin` must be `https://<configured domain>` with no port, path or credentials. When it is omitted, the plugin uses the configured domain that matches the relying party id.
+- Requests that do not match are rejected with a `SecurityError` error and nothing is shown to the user.
+
 Then sync native projects:
 
 ```bash
@@ -494,10 +501,10 @@ Returns the current platform implementation version marker.
 
 Options used when installing the browser-style shim.
 
-| Prop         | Type                 | Description                                                                                                                                                                                    |
-| ------------ | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`origin`** | <code>string</code>  | Optional HTTPS origin to encode into iOS 17.4+ clientDataJSON. Use this when your Capacitor app runs from `capacitor://localhost` but your relying party expects `https://signin.example.com`. |
-| **`force`**  | <code>boolean</code> | Force the shim even if the runtime already exposes `navigator.credentials`. Defaults to `false`.                                                                                               |
+| Prop         | Type                 | Description                                                                                                                                                                                                                                                                                                                                |
+| ------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **`origin`** | <code>string</code>  | Optional HTTPS origin to encode into iOS 17.4+ clientDataJSON. Use this when your Capacitor app runs from `capacitor://localhost` but your relying party expects `https://signin.example.com`. The origin must be the HTTPS origin of one of the configured `domains`. Requests with any other origin are rejected with a `SecurityError`. |
+| **`force`**  | <code>boolean</code> | Force the shim even if the runtime already exposes `navigator.credentials`. Defaults to `false`.                                                                                                                                                                                                                                           |
 
 
 #### PasskeyRuntimeConfiguration
@@ -548,10 +555,10 @@ All binary fields are base64url encoded.
 
 Direct registration request for the plugin transport.
 
-| Prop            | Type                                                                                                                    | Description                                                              |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| **`publicKey`** | <code><a href="#passkeypublickeycredentialcreationoptionsjson">PasskeyPublicKeyCredentialCreationOptionsJSON</a></code> | JSON-safe registration request.                                          |
-| **`origin`**    | <code>string</code>                                                                                                     | Optional HTTPS origin to use for iOS 17.4+ browser-style clientDataJSON. |
+| Prop            | Type                                                                                                                    | Description                                                                                                                                                                      |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`publicKey`** | <code><a href="#passkeypublickeycredentialcreationoptionsjson">PasskeyPublicKeyCredentialCreationOptionsJSON</a></code> | JSON-safe registration request.                                                                                                                                                  |
+| **`origin`**    | <code>string</code>                                                                                                     | Optional HTTPS origin to use for iOS 17.4+ browser-style clientDataJSON. Must be the HTTPS origin of a configured domain. When omitted, it is derived from the relying party id. |
 
 
 #### PasskeyPublicKeyCredentialCreationOptionsJSON
@@ -578,10 +585,10 @@ All binary fields must be base64url encoded.
 
 JSON-safe relying party information.
 
-| Prop       | Type                | Description                                                                                         |
-| ---------- | ------------------- | --------------------------------------------------------------------------------------------------- |
-| **`id`**   | <code>string</code> | Relying party identifier. If omitted, the shim derives it from the configured origin when possible. |
-| **`name`** | <code>string</code> | Human-readable relying party name.                                                                  |
+| Prop       | Type                | Description                                                                                                                                                                                                               |
+| ---------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`id`**   | <code>string</code> | Relying party identifier. If omitted, the shim derives it from the configured origin when possible. Must be a configured domain or a registrable suffix of one, otherwise the request is rejected with a `SecurityError`. |
+| **`name`** | <code>string</code> | Human-readable relying party name.                                                                                                                                                                                        |
 
 
 #### PasskeyUserEntity
@@ -664,12 +671,12 @@ All binary fields are base64url encoded.
 
 Direct authentication request for the plugin transport.
 
-| Prop                                        | Type                                                                                                                  | Description                                                                                                                                                         |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`publicKey`**                             | <code><a href="#passkeypublickeycredentialrequestoptionsjson">PasskeyPublicKeyCredentialRequestOptionsJSON</a></code> | JSON-safe authentication request.                                                                                                                                   |
-| **`mediation`**                             | <code>string</code>                                                                                                   | Optional mediation hint. `conditional` currently falls back to an explicit prompt.                                                                                  |
-| **`origin`**                                | <code>string</code>                                                                                                   | Optional HTTPS origin to use for iOS 17.4+ browser-style clientDataJSON.                                                                                            |
-| **`preferImmediatelyAvailableCredentials`** | <code>boolean</code>                                                                                                  | Prefer passkeys stored on the local device, skipping the hybrid/nearby-device picker. Fails with `NotAllowedError` when no local credential exists. Ignored on web. |
+| Prop                                        | Type                                                                                                                  | Description                                                                                                                                                                      |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`publicKey`**                             | <code><a href="#passkeypublickeycredentialrequestoptionsjson">PasskeyPublicKeyCredentialRequestOptionsJSON</a></code> | JSON-safe authentication request.                                                                                                                                                |
+| **`mediation`**                             | <code>string</code>                                                                                                   | Optional mediation hint. `conditional` currently falls back to an explicit prompt.                                                                                               |
+| **`origin`**                                | <code>string</code>                                                                                                   | Optional HTTPS origin to use for iOS 17.4+ browser-style clientDataJSON. Must be the HTTPS origin of a configured domain. When omitted, it is derived from the relying party id. |
+| **`preferImmediatelyAvailableCredentials`** | <code>boolean</code>                                                                                                  | Prefer passkeys stored on the local device, skipping the hybrid/nearby-device picker. Fails with `NotAllowedError` when no local credential exists. Ignored on web.              |
 
 
 #### PasskeyPublicKeyCredentialRequestOptionsJSON
@@ -678,15 +685,15 @@ JSON-safe authentication request options.
 
 All binary fields must be base64url encoded.
 
-| Prop                   | Type                                                                        | Description                                                                                                  |
-| ---------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| **`challenge`**        | <code>string</code>                                                         | Base64url-encoded challenge.                                                                                 |
-| **`timeout`**          | <code>number</code>                                                         | Optional timeout hint in milliseconds.                                                                       |
-| **`rpId`**             | <code>string</code>                                                         | Optional relying party identifier. If omitted, the shim derives it from the configured origin when possible. |
-| **`allowCredentials`** | <code>PasskeyCredentialDescriptor[]</code>                                  | Optional allow list copied from WebAuthn.                                                                    |
-| **`userVerification`** | <code><a href="#passkeyuserverification">PasskeyUserVerification</a></code> | Optional user verification preference.                                                                       |
-| **`hints`**            | <code>string[]</code>                                                       | Optional hints copied from the JSON form used by modern WebAuthn toolkits.                                   |
-| **`extensions`**       | <code><a href="#record">Record</a>&lt;string, unknown&gt;</code>            | Optional extensions copied as-is into the request JSON.                                                      |
+| Prop                   | Type                                                                        | Description                                                                                                                                                                                                                        |
+| ---------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`challenge`**        | <code>string</code>                                                         | Base64url-encoded challenge.                                                                                                                                                                                                       |
+| **`timeout`**          | <code>number</code>                                                         | Optional timeout hint in milliseconds.                                                                                                                                                                                             |
+| **`rpId`**             | <code>string</code>                                                         | Optional relying party identifier. If omitted, the shim derives it from the configured origin when possible. Must be a configured domain or a registrable suffix of one, otherwise the request is rejected with a `SecurityError`. |
+| **`allowCredentials`** | <code>PasskeyCredentialDescriptor[]</code>                                  | Optional allow list copied from WebAuthn.                                                                                                                                                                                          |
+| **`userVerification`** | <code><a href="#passkeyuserverification">PasskeyUserVerification</a></code> | Optional user verification preference.                                                                                                                                                                                             |
+| **`hints`**            | <code>string[]</code>                                                       | Optional hints copied from the JSON form used by modern WebAuthn toolkits.                                                                                                                                                         |
+| **`extensions`**       | <code><a href="#record">Record</a>&lt;string, unknown&gt;</code>            | Optional extensions copied as-is into the request JSON.                                                                                                                                                                            |
 
 
 #### PasskeySupportResult

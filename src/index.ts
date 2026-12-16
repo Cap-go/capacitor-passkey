@@ -1,6 +1,7 @@
 import { registerPlugin } from '@capacitor/core';
 
 import type { CapacitorPasskeyPlugin, PasskeyRuntimeConfiguration, ShimWebAuthnOptions } from './definitions';
+import { resolvePasskeyDomain } from './domain-policy';
 import type { NativeCapacitorPasskeyPlugin } from './internal';
 import { installWebAuthnShim } from './shim';
 import { createNativeRequest } from './webauthn';
@@ -76,7 +77,16 @@ const CapacitorPasskey: CapacitorPasskeyPlugin = {
     return effectiveConfiguration;
   },
   async createCredential(options) {
-    return NativeCapacitorPasskey.createCredential(createNativeRequest(options));
+    const configuration = await CapacitorPasskey.getConfiguration();
+    const resolved = resolvePasskeyDomain(configuration.domains, options.publicKey.rp.id, options.origin);
+
+    return NativeCapacitorPasskey.createCredential(
+      createNativeRequest({
+        ...options,
+        origin: resolved.origin,
+        publicKey: { ...options.publicKey, rp: { ...options.publicKey.rp, id: resolved.rpId } },
+      }),
+    );
   },
   async getConfiguration() {
     if (!configurationPromise) {
@@ -86,7 +96,16 @@ const CapacitorPasskey: CapacitorPasskeyPlugin = {
     return configurationPromise;
   },
   async getCredential(options) {
-    return NativeCapacitorPasskey.getCredential(createNativeRequest(options));
+    const configuration = await CapacitorPasskey.getConfiguration();
+    const resolved = resolvePasskeyDomain(configuration.domains, options.publicKey.rpId, options.origin);
+
+    return NativeCapacitorPasskey.getCredential(
+      createNativeRequest({
+        ...options,
+        origin: resolved.origin,
+        publicKey: { ...options.publicKey, rpId: resolved.rpId },
+      }),
+    );
   },
   async getPluginVersion() {
     return NativeCapacitorPasskey.getPluginVersion();

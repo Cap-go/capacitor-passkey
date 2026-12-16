@@ -64,9 +64,14 @@ public class CapacitorPasskeyPlugin extends Plugin {
             return;
         }
 
+        final String creationJson = enforceConfiguredDomains(call, requestJson, true);
+        if (creationJson == null) {
+            return;
+        }
+
         final CreatePublicKeyCredentialRequest request;
         try {
-            request = new CreatePublicKeyCredentialRequest(requestJson);
+            request = new CreatePublicKeyCredentialRequest(creationJson);
         } catch (Exception exception) {
             rejectDom(call, "SyntaxError", "Could not create the native registration request.", exception);
             return;
@@ -123,11 +128,16 @@ public class CapacitorPasskeyPlugin extends Plugin {
             return;
         }
 
+        final String assertionJson = enforceConfiguredDomains(call, requestJson, false);
+        if (assertionJson == null) {
+            return;
+        }
+
         final boolean preferImmediatelyAvailableCredentials = Boolean.TRUE.equals(call.getBoolean("preferImmediatelyAvailableCredentials"));
         final GetCredentialRequest request;
         try {
             request = new GetCredentialRequest.Builder()
-                .addCredentialOption(new GetPublicKeyCredentialOption(requestJson))
+                .addCredentialOption(new GetPublicKeyCredentialOption(assertionJson))
                 .setPreferImmediatelyAvailableCredentials(preferImmediatelyAvailableCredentials)
                 .build();
         } catch (Exception exception) {
@@ -194,6 +204,45 @@ public class CapacitorPasskeyPlugin extends Plugin {
         JSObject result = new JSObject();
         result.put("version", implementation.getPluginVersion());
         call.resolve(result);
+    }
+
+    /**
+     * Rejects requests whose origin or relying party id are outside the configured domains.
+     * Returns the request JSON to send to Credential Manager, or null after rejecting the call.
+     */
+    private String enforceConfiguredDomains(PluginCall call, String requestJson, boolean registration) {
+        try {
+            JSONObject json = new JSONObject(requestJson);
+            JSONObject holder = registration ? json.optJSONObject("rp") : json;
+            String key = registration ? "id" : "rpId";
+            String rpId = holder != null && !holder.isNull(key) ? holder.optString(key, null) : null;
+
+            PluginConfig config = getConfig();
+            String origin = normalizeOrigin(config.getString("origin"));
+            ArrayList<String> domains = normalizeDomains(config.getArray("domains"), origin);
+
+            PasskeyDomainPolicy.Resolved resolved = PasskeyDomainPolicy.resolve(domains, rpId, call.getString("origin"));
+            if (!resolved.rpId.equals(rpId)) {
+                if (registration) {
+                    if (holder == null) {
+                        holder = new JSONObject();
+                        json.put("rp", holder);
+                    }
+                    holder.put(key, resolved.rpId);
+                } else {
+                    json.put(key, resolved.rpId);
+                }
+                return json.toString();
+            }
+
+            return requestJson;
+        } catch (PasskeyDomainPolicy.PolicyException exception) {
+            rejectDom(call, exception.code, exception.getMessage(), exception);
+        } catch (JSONException exception) {
+            rejectDom(call, "SyntaxError", "Invalid passkey request JSON.", exception);
+        }
+
+        return null;
     }
 
     private boolean isCredentialManagerAvailable(PluginCall call) {
