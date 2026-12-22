@@ -87,14 +87,6 @@ private func normalizedOrigin(_ explicitOrigin: String?, rpId: String?) -> Strin
     return nil
 }
 
-private func derivedRPID(from origin: String?) -> String? {
-    guard let origin, let host = URL(string: origin)?.host, !host.isEmpty else {
-        return nil
-    }
-
-    return host
-}
-
 private func normalizeConfiguredDomains(_ values: [String], origin: String?) -> [String] {
     var domains = values.compactMap { normalizeDomain($0) }
 
@@ -145,8 +137,12 @@ public class CapacitorPasskeyPlugin: CAPPlugin,
         do {
             let requestJson = try requestJSON(from: call)
             let registrationRequest = try JSONDecoder().decode(PasskeyRegistrationRequestJSON.self, from: requestJson)
-            let origin = normalizedOrigin(call.getString("origin"), rpId: registrationRequest.relyingParty.id)
-            let authorizationRequest = try buildRegistrationRequest(from: registrationRequest, origin: origin)
+            let resolved = try PasskeyDomainPolicy.resolve(
+                domains: configuredDomains(),
+                rpId: registrationRequest.relyingParty.id,
+                origin: call.getString("origin")
+            )
+            let authorizationRequest = try buildRegistrationRequest(from: registrationRequest, resolved: resolved)
             performAuthorization(call: call, request: authorizationRequest, operation: .registration)
         } catch let error as PasskeyPluginError {
             reject(call, error: error)
@@ -164,8 +160,12 @@ public class CapacitorPasskeyPlugin: CAPPlugin,
         do {
             let requestJson = try requestJSON(from: call)
             let assertionRequest = try JSONDecoder().decode(PasskeyAssertionRequestJSON.self, from: requestJson)
-            let origin = normalizedOrigin(call.getString("origin"), rpId: assertionRequest.rpId)
-            let authorizationRequest = try buildAssertionRequest(from: assertionRequest, origin: origin)
+            let resolved = try PasskeyDomainPolicy.resolve(
+                domains: configuredDomains(),
+                rpId: assertionRequest.rpId,
+                origin: call.getString("origin")
+            )
+            let authorizationRequest = try buildAssertionRequest(from: assertionRequest, resolved: resolved)
             performAuthorization(
                 call: call,
                 request: authorizationRequest,
@@ -190,11 +190,10 @@ public class CapacitorPasskeyPlugin: CAPPlugin,
     @objc func getConfiguration(_ call: CAPPluginCall) {
         let config = getConfig()
         let origin = normalizedOrigin(config.getString("origin"), rpId: nil)
-        let configuredDomains = (config.getArray("domains") as? [String]) ?? []
 
         call.resolve([
             "autoShim": config.getBoolean("autoShim", true),
-            "domains": normalizeConfiguredDomains(configuredDomains, origin: origin),
+            "domains": configuredDomains(),
             "origin": origin ?? NSNull(),
             "platform": "ios"
         ])
@@ -284,20 +283,25 @@ public class CapacitorPasskeyPlugin: CAPPlugin,
         }
     }
 
+    private func configuredDomains() -> [String] {
+        let config = getConfig()
+        let origin = normalizedOrigin(config.getString("origin"), rpId: nil)
+        let domains = (config.getArray("domains") as? [String]) ?? []
+        return normalizeConfiguredDomains(domains, origin: origin)
+    }
+
     private func buildRegistrationRequest(
         from request: PasskeyRegistrationRequestJSON,
-        origin: String?
+        resolved: PasskeyDomainPolicy.Resolved
     ) throws -> ASAuthorizationPlatformPublicKeyCredentialRegistrationRequest {
-        guard let rpId = request.relyingParty.id ?? derivedRPID(from: origin) else {
-            throw PasskeyPluginError(name: "DataError", message: "A relying party id or HTTPS origin is required.")
-        }
-
+        let rpId = resolved.rpId
+        let origin = resolved.origin
         let challenge = try CapacitorPasskey.decodeBase64URL(request.challenge)
         let userID = try CapacitorPasskey.decodeBase64URL(request.user.id)
         let provider = ASAuthorizationPlatformPublicKeyCredentialProvider(relyingPartyIdentifier: rpId)
 
         let credentialRequest: ASAuthorizationPlatformPublicKeyCredentialRegistrationRequest
-        if #available(iOS 17.4, *), let origin {
+        if #available(iOS 17.4, *) {
             let clientData = ASPublicKeyCredentialClientData(challenge: challenge, origin: origin)
             credentialRequest = provider.createCredentialRegistrationRequest(clientData: clientData, name: request.user.name, userID: userID)
             if let excludedCredentials = request.excludeCredentials, !excludedCredentials.isEmpty {
@@ -318,17 +322,15 @@ public class CapacitorPasskeyPlugin: CAPPlugin,
 
     private func buildAssertionRequest(
         from request: PasskeyAssertionRequestJSON,
-        origin: String?
+        resolved: PasskeyDomainPolicy.Resolved
     ) throws -> ASAuthorizationPlatformPublicKeyCredentialAssertionRequest {
-        guard let rpId = request.rpId ?? derivedRPID(from: origin) else {
-            throw PasskeyPluginError(name: "DataError", message: "A relying party id or HTTPS origin is required.")
-        }
-
+        let rpId = resolved.rpId
+        let origin = resolved.origin
         let challenge = try CapacitorPasskey.decodeBase64URL(request.challenge)
         let provider = ASAuthorizationPlatformPublicKeyCredentialProvider(relyingPartyIdentifier: rpId)
 
         let credentialRequest: ASAuthorizationPlatformPublicKeyCredentialAssertionRequest
-        if #available(iOS 17.4, *), let origin {
+        if #available(iOS 17.4, *) {
             let clientData = ASPublicKeyCredentialClientData(challenge: challenge, origin: origin)
             credentialRequest = provider.createCredentialAssertionRequest(clientData: clientData)
         } else {

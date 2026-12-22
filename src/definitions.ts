@@ -44,6 +44,9 @@ export interface ShimWebAuthnOptions {
    *
    * Use this when your Capacitor app runs from `capacitor://localhost`
    * but your relying party expects `https://signin.example.com`.
+   *
+   * The origin must be the HTTPS origin of one of the configured `domains`.
+   * Requests with any other origin are rejected with a `SecurityError`.
    */
   origin?: string;
 
@@ -125,6 +128,8 @@ export interface PasskeyRelyingParty {
    * Relying party identifier.
    *
    * If omitted, the shim derives it from the configured origin when possible.
+   *
+   * On iOS and Android it must be one of the configured domains (on web, the page host or a parent domain of it), otherwise the request is rejected with a `SecurityError`.
    */
   id?: string;
 
@@ -274,6 +279,8 @@ export interface CreateCredentialOptions {
 
   /**
    * Optional HTTPS origin to use for iOS 17.4+ browser-style clientDataJSON.
+   *
+   * Must be the HTTPS origin of a configured domain. When omitted, it is derived from the relying party id (on web, from the page origin).
    */
   origin?: string;
 }
@@ -300,6 +307,8 @@ export interface PasskeyPublicKeyCredentialRequestOptionsJSON {
    * Optional relying party identifier.
    *
    * If omitted, the shim derives it from the configured origin when possible.
+   *
+   * On iOS and Android it must be one of the configured domains (on web, the page host or a parent domain of it), otherwise the request is rejected with a `SecurityError`.
    */
   rpId?: string;
 
@@ -342,6 +351,8 @@ export interface GetCredentialOptions {
 
   /**
    * Optional HTTPS origin to use for iOS 17.4+ browser-style clientDataJSON.
+   *
+   * Must be the HTTPS origin of a configured domain. When omitted, it is derived from the relying party id (on web, from the page origin).
    */
   origin?: string;
 

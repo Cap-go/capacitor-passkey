@@ -1,6 +1,7 @@
 import { registerPlugin } from '@capacitor/core';
 
 import type { CapacitorPasskeyPlugin, PasskeyRuntimeConfiguration, ShimWebAuthnOptions } from './definitions';
+import { domainModeForPlatform, fallbackRequestOrigin, resolvePasskeyDomain } from './domain-policy';
 import type { NativeCapacitorPasskeyPlugin } from './internal';
 import { installWebAuthnShim } from './shim';
 import { createNativeRequest } from './webauthn';
@@ -34,21 +35,25 @@ function mergeRuntimeConfiguration(
   options: ShimWebAuthnOptions | undefined,
 ): PasskeyRuntimeConfiguration {
   const origin = options?.origin ?? configuration.origin;
-  const domains = new Set(configuration.domains);
 
-  if (origin) {
-    try {
-      domains.add(new URL(origin).hostname);
-    } catch {
-      // Ignore invalid override values here and let native APIs validate later.
-    }
+  if (options?.origin) {
+    // An origin override must already be a configured domain. It never adds a domain.
+    resolvePasskeyDomain(
+      configuration.domains,
+      undefined,
+      options.origin,
+      domainModeForPlatform(configuration.platform),
+    );
   }
 
   return {
     ...configuration,
-    domains: [...domains],
     origin,
   };
+}
+
+function currentLocationOrigin(): string | undefined {
+  return typeof globalThis.location !== 'undefined' ? globalThis.location.origin : undefined;
 }
 
 async function loadConfiguration(): Promise<PasskeyRuntimeConfiguration> {
@@ -76,7 +81,21 @@ const CapacitorPasskey: CapacitorPasskeyPlugin = {
     return effectiveConfiguration;
   },
   async createCredential(options) {
-    return NativeCapacitorPasskey.createCredential(createNativeRequest(options));
+    const configuration = await CapacitorPasskey.getConfiguration();
+    const resolved = resolvePasskeyDomain(
+      configuration.domains,
+      options.publicKey.rp.id,
+      fallbackRequestOrigin(configuration.platform, options.publicKey.rp.id, options.origin, currentLocationOrigin()),
+      domainModeForPlatform(configuration.platform),
+    );
+
+    return NativeCapacitorPasskey.createCredential(
+      createNativeRequest({
+        ...options,
+        origin: resolved.origin,
+        publicKey: { ...options.publicKey, rp: { ...options.publicKey.rp, id: resolved.rpId } },
+      }),
+    );
   },
   async getConfiguration() {
     if (!configurationPromise) {
@@ -86,7 +105,21 @@ const CapacitorPasskey: CapacitorPasskeyPlugin = {
     return configurationPromise;
   },
   async getCredential(options) {
-    return NativeCapacitorPasskey.getCredential(createNativeRequest(options));
+    const configuration = await CapacitorPasskey.getConfiguration();
+    const resolved = resolvePasskeyDomain(
+      configuration.domains,
+      options.publicKey.rpId,
+      fallbackRequestOrigin(configuration.platform, options.publicKey.rpId, options.origin, currentLocationOrigin()),
+      domainModeForPlatform(configuration.platform),
+    );
+
+    return NativeCapacitorPasskey.getCredential(
+      createNativeRequest({
+        ...options,
+        origin: resolved.origin,
+        publicKey: { ...options.publicKey, rpId: resolved.rpId },
+      }),
+    );
   },
   async getPluginVersion() {
     return NativeCapacitorPasskey.getPluginVersion();
